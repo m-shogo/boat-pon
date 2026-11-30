@@ -107,3 +107,10 @@ C 研究方法: 全要素からの除外、グループ単位の追加除外、�
 - Gneiting & Katzfuss 確率予測・適正スコア https://www.annualreviews.org/content/journals/10.1146/annurev-statistics-062713-085831
 - Google SRE ポストモーテム https://sre.google/sre-book/postmortem-culture/
 参考資料は研究方法の根拠であって、Boat Ponの精度改善を実証するものではない。各手法の詳細・適用可能性は実験前に確認する。新たな資料を継続的に追加し、無関係・重複・未確認の情報は恒久採用しない。
+
+
+## 2026-11-30 合成監査：LEARN-20261130-T5-INVALID-TIMESTAMP
+- NEW_FAILURE（合成再現のみ）。main be25facc5a4393344c25caf4759af07acb8e9a0d の scripts/review-20261117-factor-residual.ts の展示集約では、値を Map に入れた後、有限の取得日時だけ最大値に反映する。6艇中1艇の日時が不正でも残り5艇が期限内なら通る。
+- fingerprintKey: exhibition-t5-invalid-timestamp; attemptSignature: six-course-max-finite-vs-all-finite; environmentKey: isolated-js-synthetic-no-db; materialStateKey: be25facc5a4393344c25caf4759af07acb8e9a0d.
+- 元の集約条件を JS に転記した合成比較5ケース（境界一致、1ms後、無効文字列、空文字、1ms前）で期待結果5/5。無効文字列・空文字は旧条件で通過し、全艇有限性を要求する対照で拒否。実コードの統合テスト・実データ影響・予測改善は未確認。
+- 次回は研究専用の非凍結経路で全艇の日時とコース集合を検証する。ST・整備・気象の同一ページ由来という仮定も別途監査する。既存の第1版・12/15評価・本番経路は変更しない。旧結論の撤回や再試験の判断は実データ確認後。
