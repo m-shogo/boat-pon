@@ -114,3 +114,10 @@ C 研究方法: 全要素からの除外、グループ単位の追加除外、�
 - fingerprintKey: exhibition-t5-invalid-timestamp; attemptSignature: six-course-max-finite-vs-all-finite; environmentKey: isolated-js-synthetic-no-db; materialStateKey: be25facc5a4393344c25caf4759af07acb8e9a0d.
 - 元の集約条件を JS に転記した合成比較5ケース（境界一致、1ms後、無効文字列、空文字、1ms前）で期待結果5/5。無効文字列・空文字は旧条件で通過し、全艇有限性を要求する対照で拒否。実コードの統合テスト・実データ影響・予測改善は未確認。
 - 次回は研究専用の非凍結経路で全艇の日時とコース集合を検証する。ST・整備・気象の同一ページ由来という仮定も別途監査する。既存の第1版・12/15評価・本番経路は変更しない。旧結論の撤回や再試験の判断は実データ確認後。
+
+
+## 2026-12-01 合成監査：LEARN-20261201-COURSE-SET-INTEGRITY
+- NEW_FAILURE（合成再現のみ）。main be25facc5a4393344c25caf4759af07acb8e9a0d の scripts/review-20261117-factor-residual.ts は番組表の6件・重複なしを確認するが整数・範囲を確認しない。展示・整備も Map のサイズのみを確認する。
+- fingerprintKey: course-set-integrity; attemptSignature: six-distinct-vs-exact-integer-domain-seven-cases; environmentKey: isolated-js-synthetic-no-db; materialStateKey: be25facc5a4393344c25caf4759af07acb8e9a0d.
+- 合成入力7件：正常順・逆順は両方通過、重複・欠損は両方拒否、7・0・6.5を含む6件は旧条件で誤通過し整数1〜6の対照で拒否。期待一致は旧4/7、対照7/7。判定条件の転記テストであり実コード統合・DB制約・実データ到達可能性・精度改善は未確認。
+- 次は保存制約とパーサーを確認し、非凍結の研究経路に限定して対処の必要性を判断する。frozen v1、本番、共通プレーンは変更しない。
