@@ -45,6 +45,8 @@ echo "${LOG_PREFIX} line daily attempted: ${TODAY}"
 mkdir -p data/reports/second-track
 YESTERDAY="$(TZ=Asia/Tokyo date -v-1d +%Y-%m-%d)"
 run_tsx scripts/review-20261117-factor-residual.ts --from 2026-11-18 --to "$YESTERDAY" --apply-frozen docs/reviews/2026-11-17-second-track-frozen-v1.json --frozen-output data/reports/second-track/forward-latest.json > /dev/null || echo "${LOG_PREFIX} second track forward skipped or failed"
+# 並走記録「新方式 v2」（12/15〜。通知・BUY には使わない）の答え合わせ。読むだけ（数十秒）。docs/reviews/2026-12-15-shadow-v2-preregistration.md
+run_tsx scripts/review-20261215-shadow-v2.ts --apply docs/reviews/2026-12-15-shadow-v2-frozen.json --from 2026-12-15 --to "$YESTERDAY" --output data/reports/second-track/shadow-v2-latest.json > /dev/null || echo "${LOG_PREFIX} shadow v2 skipped or failed"
 run_tsx scripts/report-my-picks.ts --json-output data/reports/second-track/my-picks-latest.json > /dev/null || echo "${LOG_PREFIX} my picks report skipped or failed"
 
 # 月1回の DB の点検（壊れていないか・書き出しから戻せるか・複製先）。前回から 28 日たつと動く（約5分）。日次まとめの後に回す。
