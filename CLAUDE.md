@@ -63,6 +63,7 @@
 | daily-notify | 21:30 | `daily-line-summary.sh`: 成長ループ（週1の改善処理 → スコアカードを `data/reports/scorecard/` に記録）→ 締切前のオッズの時系列と、取り直せない記録（判定・通知・設定）の書き出し（`data/exports/`、Google Drive に複製）→ 今日の BUY の当たり外れ（速報が未送信の分を公式の結果ページで）→ 日次まとめ → 育成枠の第 1 版の答え合わせとあなたの予想の採点（`data/reports/second-track/`。次の晩のスコアカードに載る。判定は 12/15 に 1 回だけ）→ 月1回の DB の点検（`monthly-db-check.ts`。壊れていないか・書き出しから戻せるか・複製先）→ 直前情報の取りこぼしの補完（1 晩 600 ページまで・約 2 時間） |
 | weekly-forward-notify | 月曜 09:00 | 週次の成長まとめ（`report-growth.ts --no-months` → 先週との比較を LINE で1通）。名前は旧名のまま |
 | buy-results-fast | 10分ごと | 当たり外れの速報（`scripts/notify-buy-results-fast.ts`。締切の8〜120分後に公式の結果ページを見る）。2026-10-15 にユーザーが登録 |
+| recovery-nightly | 00:30 | `scripts/recovery-nightly.sh`（2026-12-15〜）: daily-notify・daily-results が終わるのを待ってから、一度も取れていない選手のコース別・期別ページを取る（1 晩 1,200 人・1 ページずつ 1.6 秒以上あけて・07:30 まで。3 回失敗した選手は飛ばす。`data/recovery/racer-failures.jsonl`）→ 直前情報の残りを数える（書かない）。欠けが 0 になれば何もせずに終わる |
 | 公開版スコアカード（未登録） | 22:15 | `scripts/publish-accuracy-scorecard.sh`。ChatGPT のタスクが読む。登録はユーザー作業 |
 
 止めたもの（2026-10-15 にユーザーが `launchctl bootout`）: 研究工場（self-hosted runner・認可切れの private capture）、週次レビュー（`com.shogo.boat-pon.weekly-review`）。再起動で戻らないよう `launchctl disable` も要る（ユーザー作業）。研究用のリモートブランチ 2,438 本も 10/15 にユーザーが削除した（残りは main・作業ブランチなど 5 本）。研究用の GitHub のワークフローは、main に入れば止まる（2026-10-15 にファイルを外した）。
