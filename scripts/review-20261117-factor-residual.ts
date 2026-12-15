@@ -27,20 +27,36 @@ const log = (message: string) => console.log(`[${Math.round((Date.now() - t0) / 
 const db = new DatabaseSync(process.env.BOAT_PON_DB_URI ?? "file:data/boat.sqlite?mode=ro", { readOnly: true });
 
 // ─── 市場（締切5分前の市場補正の確率を 1着ごとに足す）と確定した 1着 ───
-type ProgramBoat = { course: number; registrationNo?: string; className?: string; nationalWinRate?: number; localWinRate?: number; motorNo?: string };
+type ProgramBoat = { course: number; registrationNo?: string; className?: string; nationalWinRate?: number; localWinRate?: number; motorNo?: string; motorTop2Rate?: number | null };
 type EvalRace = { raceId: string; date: string; venue: string; closeAt: string; marketWin: number[]; winner: number; boats: ProgramBoat[]; drift: number | null; tri: Map<string, number>; combo: string; odds: Map<string, number>; payoutYen: number | null };
 const { t5, t10, t20 } = loadCompleteCaptures(db, FROM, TO);
 const champion = loadChampionCalibration();
 log(`締切5分前の完全な市場 ${t5.size} レース`);
 const programs = new Map<string, { date: string; venue: string; closeAt: string; boats: ProgramBoat[] }>();
 const classByStart = new Map<string, string>(); // `${raceId}|${枠}` → 級別（枠の基準を作るため。2024-01〜）
+const motorZeroByVenueDay = new Map<string, number[]>(); // 第 11 回: `${場}|${日付}` → [艇, モーター 2連率が 0 の艇]（モーターの入れ替えの日を見つける）
 for (const r of db.prepare("SELECT race_id, date, venue, close_at, raw_json FROM official_programs WHERE date >= ? AND date <= ?").iterate(LANE_FROM, TO) as Iterable<{ race_id: string; date: string; venue: string; close_at: string; raw_json: string }>) {
   let boats: ProgramBoat[] = [];
   try { boats = (JSON.parse(r.raw_json) as { boats?: ProgramBoat[] }).boats ?? []; } catch { continue; }
   for (const b of boats) if (b.className) classByStart.set(`${r.race_id}|${b.course}`, b.className);
+  { const key = `${r.venue}|${r.date}`, v = motorZeroByVenueDay.get(key) ?? [0, 0]; for (const b of boats) { v[0] += 1; if (!(Number(b.motorTop2Rate) > 0)) v[1] += 1; } motorZeroByVenueDay.set(key, v); }
   if (r.date >= FROM) programs.set(r.race_id, { date: r.date, venue: r.venue, closeAt: r.close_at, boats });
 }
 log(`番組表 ${programs.size} レース（評価の期間）・級別 ${classByStart.size} 走`);
+// 第 11 回（72・73）: モーターの入れ替えの日 = その場の艇の 8 割以上でモーター 2連率が 0、かつ前の開催日は 5 割未満（事前登録の決まり）
+const motorRenewals = new Map<string, string[]>(); // 場 → 入れ替えの日（古い順）
+{
+  const byVenue = new Map<string, Array<[string, number]>>();
+  for (const [key, [n, zero]] of motorZeroByVenueDay) { const [venue, date] = key.split("|"); const list = byVenue.get(venue) ?? []; list.push([date, zero / n]); byVenue.set(venue, list); }
+  for (const [venue, list] of byVenue) {
+    list.sort((a, b) => a[0].localeCompare(b[0]));
+    const found: string[] = [];
+    for (let i = 1; i < list.length; i += 1) if (list[i][1] >= 0.8 && list[i - 1][1] < 0.5) found.push(list[i][0]);
+    motorRenewals.set(venue, found);
+  }
+  log(`モーターの入れ替え（${LANE_FROM}〜）: ${[...motorRenewals].map(([v, d]) => `${v} ${d.join("/") || "なし"}`).join("、")}`);
+}
+const renewalBefore = (venue: string, date: string) => { const list = motorRenewals.get(venue) ?? []; let last: string | null = null; for (const d of list) if (d <= date) last = d; return last; };
 const evalRaces = new Map<string, EvalRace>();
 for (const r of db.prepare("SELECT race_id, trifecta, payout_yen FROM race_results WHERE date >= ? AND date <= ? AND trifecta IS NOT NULL").all(FROM, TO) as Array<{ race_id: string; trifecta: string; payout_yen: number | null }>) {
   const odds = t5.get(r.race_id);
@@ -58,6 +74,22 @@ for (const r of db.prepare("SELECT race_id, trifecta, payout_yen FROM race_resul
   evalRaces.set(r.race_id, { raceId: r.race_id, date: program.date, venue: program.venue, closeAt: program.closeAt, marketWin, winner: Number(r.trifecta[0]), boats: [...program.boats].sort((a, b) => a.course - b.course), drift, tri: p, combo: r.trifecta, odds, payoutYen: r.payout_yen });
 }
 log(`評価するレース ${evalRaces.size}`);
+// 第 11 回（69）: 選手ごとの「市場に対する勝ち越し」を積むための、各レースの締切5分前の市場の 1着の確率。
+// 評価の期間より前（RESID_FROM〜FROM の前の日）も、手元にある分だけ読む。評価の期間のレースは、その日の評価が終わってから足す
+const RESID_FROM = arg("--resid-from", "2026-01-01");
+const marketWinByRace = new Map<string, number[]>();
+{
+  const pre = loadCompleteCaptures(db, RESID_FROM, addDays(FROM, -1));
+  for (const [raceId, odds] of pre.t5) {
+    const p = calibratedMarketProbabilities(odds, pre.t10.get(raceId) ?? pre.t20.get(raceId) ?? null, champion);
+    if (!p || p.size !== 120) continue;
+    const w = [0, 0, 0, 0, 0, 0];
+    for (const [selection, prob] of p) w[Number(selection[0]) - 1] += prob;
+    if (w.every((v) => v > 0)) marketWinByRace.set(raceId, w);
+  }
+  log(`69 の下ごしらえ: 評価の期間より前の締切5分前の市場 ${marketWinByRace.size} レース（${RESID_FROM}〜）`);
+  for (const race of evalRaces.values()) marketWinByRace.set(race.raceId, race.marketWin);
+}
 
 // ─── 番組表の元ファイル（B ファイル）から、支部と節の名前（手元のファイルだけ。DB には無い） ───
 const LOCAL_BRANCH: Record<string, string> = {
@@ -346,6 +378,15 @@ const racerRough = new Map<string, number[]>(); // 登番 → [荒れの走, 荒
 const racerStAll = new Map<string, number[]>(); // 登番 → [走, 本番の ST の合計]（F を除く）
 const lane2Let = new Map<string, number[]>(); // 2号艇の選手の登番 → [走, 1号艇が勝った]
 const lane2All = [0, 0];
+// 第 11 回の下ごしらえ（2026-12-15）。docs/reviews/2026-11-17-second-prediction-track.md の第 11 回
+const racerResid = new Map<string, number[]>(); // 69: 登番 → [走, Σ(1着 − 市場の 1着の確率)]
+const racerLaneHist = new Map<string, Array<[number, number]>>(); // 70: `${登番}|${枠}` → [日（通し番号）, 1着なら 1]
+const dayNo = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+const racerDays = new Map<string, string[]>(); // 71: 登番 → 走った日（重なりなし）
+const lastVenue = new Map<string, string>(); // 71.5: 登番 → 最後に走った場
+const motorEx = new Map<string, Array<[string, number]>>(); // 73: `${場}|${モーター}` → [日付, 展示タイム − レースの平均]
+const racerStList = new Map<string, Array<[string, number]>>(); // 75: 登番 → [日付, 本番の ST]（F を除く）
+const racerPeriodPts = new Map<string, { period: string; runs: number; pts: number }>(); // 76: 登番 → 今の期の [走, 着順の点の合計]
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 const venueLane = new Map<string, number[]>(); // `${場}|${枠}` → [走, 1着]（その場でその枠がどれだけ勝つか）
 const allLane = new Map<string, number[]>(); // 枠 → [走, 1着]
@@ -354,7 +395,7 @@ const fDates = new Map<string, string[]>(); // 登番 → F の日付
 const bump = (map: Map<string, number[]>, key: string, i: number) => { const v = map.get(key) ?? [0, 0]; v[i] += 1; map.set(key, v); };
 const periodStart = (date: string) => { const [y, m] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))]; return m >= 11 ? `${y}-11-01` : m >= 5 ? `${y}-05-01` : `${y - 1}-11-01`; };
 
-type Obs = { date: string; p: number; win: 0 | 1; tags: string[]; lane?: number; h2h?: number; raceId: string; course: number; venueDiff?: number; fCount: number; local: boolean; branchKnown: boolean; national: number; venue: string; venueLane: number; drift: number | null; laneLag?: number; f: Record<string, number | undefined> };
+type Obs = { date: string; p: number; win: 0 | 1; tags: string[]; lane?: number; h2h?: number; raceId: string; course: number; venueDiff?: number; fCount: number; local: boolean; branchKnown: boolean; national: number; venue: string; venueLane: number; drift: number | null; laneLag?: number; x76?: number; f: Record<string, number | undefined> };
 const observations: Obs[] = [];
 function evaluate(race: EvalRace) {
   const type = raceGroup(raceTypeById.get(race.raceId) ?? "");
@@ -363,6 +404,17 @@ function evaluate(race: EvalRace) {
   const title = titleByRacerDay.get(`${race.date}|${regs[0]}`) ?? "";
   const anniversary = /周年/.test(title);
   const since90 = addDays(race.date, -90), since7 = addDays(race.date, -7), since120 = addDays(race.date, -120);
+  // 第 11 回: レースの中の平均との差にする材料（71・75）
+  const since30 = addDays(race.date, -30), since180 = addDays(race.date, -180);
+  const fatigue = regs.map((r) => (r ? (racerDays.get(r) ?? []).filter((d) => d >= since30 && d < race.date).length : null));
+  const stSpread = regs.map((r) => {
+    const list = (racerStList.get(r) ?? []).filter(([d]) => d >= since180).map(([, v]) => v);
+    if (!r || list.length < 20) return null;
+    const m = list.reduce((a, b) => a + b, 0) / list.length;
+    return Math.sqrt(list.reduce((a, b) => a + (b - m) ** 2, 0) / (list.length - 1));
+  });
+  const renewal = renewalBefore(race.venue, race.date);
+  const newMotorPeriod = renewal != null && dayDiff(renewal, race.date) <= 90;
   race.boats.forEach((boat, i) => {
     const reg = regs[i];
     const tags: string[] = [];
@@ -571,6 +623,53 @@ function evaluate(race: EvalRace) {
       obs.f["26 次の 1着が 100 勝ごとの節目"] = remainder === 99 ? 1 : 0;
       obs.f["26.5 節目まであと 3 勝以内"] = remainder >= 97 ? 1 : 0;
     }
+    // ── 育成枠の第 11 回の材料（2026-12-15 事前登録） ──
+    if (reg) {
+      // 69 市場に対する勝ち越しの持ち越し（縮約: Σ(1着 − 市場の確率) ÷ (走 + 50)）
+      const resid = racerResid.get(reg);
+      obs.f["69 市場に対する勝ち越し（縮約）"] = resid ? resid[1] / (resid[0] + 50) : 0;
+      // 70 枠の得意度の作り直し（半減期 365 日の重み・同じ級別の率へ 30 走分寄せる）
+      const baseLane = classLane.get(`${boat.className}|${boat.course}`);
+      if (baseLane && baseLane[0] >= 200) {
+        const b = baseLane[1] / baseLane[0], today = dayNo(race.date);
+        let n = 0, w = 0;
+        for (const [d, win] of racerLaneHist.get(`${reg}|${boat.course}`) ?? []) { const weight = 0.5 ** ((today - d) / 365); n += weight; w += weight * win; }
+        obs.f["70 枠の得意度・作り直し（縮約と直近の重み）"] = (w + 30 * b) / (n + 30) - b;
+      }
+      // 71 連戦の疲れ
+      const known = fatigue.filter((v): v is number => v != null);
+      if (fatigue[i] != null && known.length === 6) obs.f["71 直近 30 日の出走日数（レースの平均との差）"] = fatigue[i]! - known.reduce((a, b) => a + b, 0) / 6;
+      const last = lastStart.get(reg), lastV = lastVenue.get(reg);
+      if (last != null && lastV != null) obs.f["71.5 前の節から中 1 日以内で次の節"] = lastV !== race.venue && dayDiff(last, race.date) <= 2 ? 1 : 0;
+      // 75 本番の ST のばらつき
+      const spreads = stSpread.filter((v): v is number => v != null);
+      if (stSpread[i] != null && spreads.length >= 4) obs.f["75 本番の ST のばらつき（レースの平均との差・秒）"] = stSpread[i]! - spreads.reduce((a, b) => a + b, 0) / spreads.length;
+      // 76 級別の勝負駆け（期末の 10 月・4 月だけ。前半に無いので、ふるいとは別に参考で見る）
+      const month = race.date.slice(5, 7);
+      const pp = racerPeriodPts.get(reg);
+      if ((month === "10" || month === "04") && pp && pp.period === periodStart(race.date) && pp.runs >= 70) {
+        const rate = pp.pts / pp.runs;
+        obs.x76 = (rate >= 6.0 && rate <= 6.4) || (rate >= 5.2 && rate <= 5.6) ? 1 : 0;
+      }
+    }
+    // 72 入れ替えの後の走だけで作ったモーターの素性 × 入れ替えから 90 日以内
+    if (newMotorPeriod) {
+      const after = motorForm.get(`${race.venue}|${Number(boat.motorNo)}`)?.filter(([d]) => d >= renewal!);
+      obs.f["72 新しいモーターの素性（入れ替えから 90 日以内）"] = after && after.length >= 6 ? after.reduce((sum, [, v]) => sum + v, 0) / after.length : 0;
+    }
+    // 73 展示タイムのモーター比
+    if (exhibition) {
+      const mean = [...exhibition.values()].reduce((a, b) => a + b, 0) / 6;
+      const raw = -(exhibition.get(boat.course)! - mean) * 10;
+      const from = renewal != null && renewal > since120 ? renewal : since120;
+      const usual = motorEx.get(`${race.venue}|${Number(boat.motorNo)}`)?.filter(([d]) => d >= from);
+      if (usual && usual.length >= 10) obs.f["73 展示タイムのモーター比"] = raw + (usual.reduce((sum, [, v]) => sum + v, 0) / usual.length) * 10;
+    }
+    // 74 1号艇と 2号艇が同じ支部（1号艇に付ける）
+    if (boat.course === 1 && regs[1]) {
+      const b1 = branchByRacerDay.get(`${race.date}|${reg}`), b2 = branchByRacerDay.get(`${race.date}|${regs[1]}`);
+      if (b1 != null && b2 != null) obs.f["74 1号艇と 2号艇が同じ支部（1号艇に付ける）"] = b1 === b2 ? 1 : 0;
+    }
     // 対照: 市場の確率の帯
     tags.push(`0 市場の確率 ${obs.p < 0.05 ? "① 5% 未満" : obs.p < 0.1 ? "② 5〜10%" : obs.p < 0.2 ? "③ 10〜20%" : obs.p < 0.4 ? "④ 20〜40%" : obs.p < 0.6 ? "⑤ 40〜60%" : "⑥ 60% 以上"}`);
     observations.push(obs);
@@ -627,6 +726,21 @@ function update(entries: Entry[]) {
       const c = racerStAll.get(e.racer_reg) ?? [0, 0]; c[0] += 1; c[1] += e.st; racerStAll.set(e.racer_reg, c);
     }
     if (date >= LANE_FROM && exMean != null) { const a = racerEx.get(e.racer_reg) ?? [0, 0]; a[0] += 1; a[1] += e.exhibition_time! - exMean; racerEx.set(e.racer_reg, a); }
+    // 第 11 回の材料の積み上げ（その日の評価が終わってから足すので、同じ日の成績は使わない）
+    {
+      const reg = e.racer_reg, venue = e.race_id.split("-")[1];
+      const mw = marketWinByRace.get(e.race_id);
+      if (mw && e.boat >= 1 && e.boat <= 6) { const v = racerResid.get(reg) ?? [0, 0]; v[0] += 1; v[1] += (e.finish_pos === 1 ? 1 : 0) - mw[e.boat - 1]; racerResid.set(reg, v); }
+      if (date >= LANE_FROM) { const key = `${reg}|${e.boat}`, list = racerLaneHist.get(key) ?? []; list.push([dayNo(date), e.finish_pos === 1 ? 1 : 0]); racerLaneHist.set(key, list); }
+      const days = racerDays.get(reg) ?? []; if (days[days.length - 1] !== date) { days.push(date); if (days.length > 40) days.shift(); racerDays.set(reg, days); }
+      lastVenue.set(reg, venue);
+      if (date >= LANE_FROM && exMean != null && e.motor_no != null && e.exhibition_time != null && e.exhibition_time > 0) { const key = `${venue}|${e.motor_no}`, list = motorEx.get(key) ?? []; list.push([date, e.exhibition_time! - exMean]); motorEx.set(key, list); }
+      if (date >= LANE_FROM && e.st != null && !e.st_flying) { const list = racerStList.get(reg) ?? []; list.push([date, e.st]); if (list.length > 120) list.shift(); racerStList.set(reg, list); }
+      const period = periodStart(date), cur = racerPeriodPts.get(reg);
+      const pp = cur && cur.period === period ? cur : { period, runs: 0, pts: 0 };
+      if (e.finish_pos != null && e.finish_pos >= 1) { pp.runs += 1; pp.pts += points(e.finish_pos); } else if (e.status_code && !/^K/.test(e.status_code)) pp.runs += 1; // 欠場（K）は走に数えない
+      racerPeriodPts.set(reg, pp);
+    }
     lastStart.set(e.racer_reg, date);
     if (!firstStart.has(e.racer_reg)) firstStart.set(e.racer_reg, date);
     if (e.finish_pos === 1) careerWins.set(e.racer_reg, (careerWins.get(e.racer_reg) ?? 0) + 1);
@@ -968,7 +1082,7 @@ for (let lane = 1; lane <= 6; lane += 1) report(`(c) ${lane} 号艇だけに効�
     const withV1 = (o: Obs) => [...base2(o), ...V1.map((name) => value(name)(o))];
     const v1First = fitWith(withV1, 7 + V1.length, firstHalf);
     console.log(`\n第 4〜7 回の補足: 整備・水面・スタート展示・勝負駆け・潮・買う側の偏りの材料を「土台 + 第 1 版の材料」の上に足す（前半で係数、後半で logloss）`);
-    for (const name of names.filter((n) => Number(n.split(" ")[0]) >= 31 && Number(n.split(" ")[0]) <= 53)) {
+    for (const name of names.filter((n) => { const no = Number(n.split(" ")[0]); return (no >= 31 && no <= 53) || no >= 69; })) {
       const x = (o: Obs) => [...withV1(o), value(name)(o)];
       const k = 8 + V1.length;
       const first = fitWith(x, k, firstHalf);
@@ -985,6 +1099,37 @@ for (let lane = 1; lane <= 6; lane += 1) report(`(c) ${lane} 号艇だけに効�
   console.log(`\n兆しありの材料（${passed.length} 個）を全部入れた式を前半で決め、後半に当てる: ${passed.join("・") || "なし"}`);
   line("後半全体", secondHalf); line("9月", (d) => d.startsWith("2026-09")); line("10月", (d) => d.startsWith("2026-10")); line("11月", (d) => d.startsWith("2026-11"));
   console.log(`  前半で決めた係数: 市場 ${all.beta[0].toFixed(3)}・枠 2〜6 ${all.beta.slice(1, 6).map((v) => v.toFixed(2)).join(" / ")}・枠の得意度 ${all.beta[6].toFixed(3)}${passed.map((name, i) => `・${name.split("（")[0]} ${all.beta[7 + i].toFixed(3)}（1 つ分 = ${scale.get(name)!.toFixed(4)}）`).join("")}`);
+}
+
+// ─── 育成枠の第 11 回の補足（事前登録: docs/reviews/2026-11-17-second-prediction-track.md の第 11 回） ───
+{
+  const firstHalf = (d: string) => d < SPLIT, secondHalf = (d: string) => d >= SPLIT;
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const lossOf = (list: Obs[], beta: number[], x: (o: Obs) => number[]) => {
+    const scores = list.map((o) => x(o).reduce((sum, v, i) => sum + v * beta[i], 0));
+    const max = Math.max(...scores);
+    return -(scores[list.findIndex((o) => o.win)] - max - Math.log(scores.reduce((sum, v) => sum + Math.exp(v - max), 0)));
+  };
+  const test = complete.filter((list) => secondHalf(list[0].date));
+  // 70 を今の枠の得意度（1）の代わりに入れたら、後半で良くなるか
+  const n70 = "70 枠の得意度・作り直し（縮約と直近の重み）";
+  const sd70 = sd(observations.filter((o) => firstHalf(o.date) && o.f[n70] != null).map((o) => o.f[n70]!));
+  const v70 = (o: Obs) => (o.f[n70] == null ? 0 : o.f[n70]! / sd70);
+  const oldX = (o: Obs) => [...baseX(o), laneValue(o)], newX = (o: Obs) => [...baseX(o), v70(o)];
+  const oldFit = fitWith(oldX, 7, firstHalf), newFit = fitWith(newX, 7, firstHalf);
+  const d70 = test.map((list) => lossOf(list, oldFit.beta, oldX) - lossOf(list, newFit.beta, newX));
+  console.log(`\n第 11 回の補足: 70 を今の枠の得意度の代わりに入れる → 前半の係数 今 ${oldFit.beta[6].toFixed(4)}（${(oldFit.beta[6] / oldFit.se[6]).toFixed(1)} 倍）/ 作り直し ${newFit.beta[6].toFixed(4)}（${(newFit.beta[6] / newFit.se[6]).toFixed(1)} 倍）・後半の logloss の改善（作り直し − 今）${mean(d70).toFixed(5)}（${(mean(d70) / (sd(d70) / Math.sqrt(d70.length))).toFixed(1)} 倍・${d70.length} レース）`);
+  // 76 級別の勝負駆け: 前半に期末が無いので、10 月だけで係数を見る（参考。採否には使わない）
+  const oct = (d: string) => d.startsWith("2026-10");
+  const with76 = (o: Obs) => [...oldX(o), o.x76 ?? 0];
+  const n76 = observations.filter((o) => oct(o.date) && o.x76 === 1).length;
+  if (n76 >= 30) {
+    const f76 = fitWith(with76, 8, oct);
+    console.log(`第 11 回の補足: 76 級別の勝負駆け（10 月だけ・参考）: 該当 ${n76} 艇・係数 ${f76.beta[7].toFixed(4)}（標準誤差 ${f76.se[7].toFixed(4)}・${(f76.beta[7] / f76.se[7]).toFixed(1)} 倍）`);
+  } else console.log(`第 11 回の補足: 76 級別の勝負駆け（10 月だけ・参考）: 該当 ${n76} 艇で少なくて判定しない`);
+  // 69 の値がどれだけの履歴で作られたか
+  const resid = observations.filter((o) => o.f["69 市場に対する勝ち越し（縮約）"] !== 0).length;
+  console.log(`第 11 回の補足: 69 の値が 0 でない艇 ${resid} / ${observations.length}`);
 }
 
 // ─── 育成枠の第 3 回（事前登録: docs/reviews/2026-11-17-second-prediction-track.md） ───
