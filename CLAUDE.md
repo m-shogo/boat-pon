@@ -24,7 +24,7 @@
 - 読み取り専用の分析・監査・スコアカード・成長レポート・テスト。
 - 公式アーカイブ（K ファイル）の再パースで、`race_results` / `race_payouts` / `race_entries` / `race_conditions` を作り直すこと。元ファイルから決まる値の upsert に限る。夜間（21:05〜07:30）に実行し、件数をログに残す。
 - 公式アーカイブ（K・B ファイル）の、欠けた日の取り直し。夜間に、1.5秒以上の間隔で、1回 200 ファイルまで。
-- 直前情報（beforeinfo）の取りこぼしの補完（`scripts/backfill-beforeinfo.ts`、2026-11-20〜）。締切を過ぎたレースだけ、1.5秒以上の間隔で。締切前に取れた記録は上書きしない（展示は 6 艇そろっていないときだけ `official_backfill` で書く）。毎晩の daily-notify の最後に 1 晩 600 ページまで（公式のページは 1 枚 約 10 秒。約 2 時間）。
+- 直前情報（beforeinfo）の取りこぼしの補完（`scripts/backfill-beforeinfo.ts`、2026-11-20〜）。締切を過ぎたレースだけ、1.5秒以上の間隔で。締切前に取れた記録は上書きしない（展示は 6 艇そろっていないときだけ `official_backfill` で書く）。毎晩の daily-notify の最後に 1 晩 600 ページまで（公式のページは 1 枚 約 10 秒。約 2 時間）。起動したときにも `beforeinfo-backfill-boot` で 1 回 300 ページまで（2026-12-15〜。LINE は送らない）。3 回取っても何も書けなかったレース（欠場で 5 艇・無風・中止など）と 10 回取得に失敗したレースは諦める（`beforeinfo_backfill_attempts`。`--include-given-up` で取り直せる）。2 つ同時には動かない（`data/locks/backfill-beforeinfo.lock`）。
 - コードの修正・コミット・作業ブランチへの push。ライブ経路への反映は「6. 作業コピーと反映」に従う。
 
 ## 4. いまの方針: 撤退後の最小運用（2026-10-08〜）
@@ -64,6 +64,7 @@
 | weekly-forward-notify | 月曜 09:00 | 週次の成長まとめ（`report-growth.ts --no-months` → 先週との比較を LINE で1通）。名前は旧名のまま |
 | buy-results-fast | 10分ごと | 当たり外れの速報（`scripts/notify-buy-results-fast.ts`。締切の8〜120分後に公式の結果ページを見る）。2026-10-15 にユーザーが登録 |
 | recovery-nightly | 00:30 | `scripts/recovery-nightly.sh`（2026-12-15〜）: daily-notify・daily-results が終わるのを待ってから、一度も取れていない選手のコース別・期別ページを取る（1 晩 1,200 人・1 ページずつ 1.6 秒以上あけて・07:30 まで。3 回失敗した選手は飛ばす。`data/recovery/racer-failures.jsonl`）→ 直前情報の残りを数える（書かない）。欠けが 0 になれば何もせずに終わる |
+| beforeinfo-backfill-boot | 起動（ログイン）したとき | `scripts/beforeinfo-backfill-boot.sh`（2026-12-15〜）: ネットワークを待ってから、直前情報の取りこぼしの補完を 1 回 300 ページまで。21:30 に電源が切れていた晩の分を拾う。LINE は送らない。daily-notify の補完と重なったら後から来た方は何もしない |
 | 公開版スコアカード（未登録） | 22:15 | `scripts/publish-accuracy-scorecard.sh`。ChatGPT のタスクが読む。登録はユーザー作業 |
 
 止めたもの（2026-10-15 にユーザーが `launchctl bootout`）: 研究工場（self-hosted runner・認可切れの private capture）、週次レビュー（`com.shogo.boat-pon.weekly-review`）。再起動で戻らないよう `launchctl disable` も要る（ユーザー作業）。研究用のリモートブランチ 2,438 本も 10/15 にユーザーが削除した（残りは main・作業ブランチなど 5 本）。研究用の GitHub のワークフローは、main に入れば止まる（2026-10-15 にファイルを外した）。

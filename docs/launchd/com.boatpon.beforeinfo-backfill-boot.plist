@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.boatpon.beforeinfo-backfill-boot</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/m-shogo/Developer/personal/boat-pon/scripts/beforeinfo-backfill-boot.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/m-shogo/Developer/personal/boat-pon</string>
+
+  <!-- 2026-12-15: 起動（ログイン）したときに 1 回だけ、直前情報の取りこぼしを埋める。
+       21:30 の daily-notify は電源が切れていた晩には動かないので、その分をここで拾う。LINE は送らない。
+       スリープ明けは daily-notify そのものが 1 回動くので、ここでは扱わない。 -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/m-shogo/Developer/personal/boat-pon/data/logs/beforeinfo-backfill-boot.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/m-shogo/Developer/personal/boat-pon/data/logs/beforeinfo-backfill-boot-err.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/m-shogo</string>
+    <key>PATH</key>
+    <string>/Users/m-shogo/.local/share/mise/installs/node/24/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+</dict>
+</plist>

@@ -10,6 +10,7 @@ data/raw/
 data/normalized/
 data/tmp/
 data/logs/
+data/locks/
 data/private/
 logs/
 tmp/
