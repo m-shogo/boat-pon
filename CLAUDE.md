@@ -60,7 +60,7 @@
 | auto-exhibition | 30分ごと | 直前情報の一括取得 |
 | daily-programs | 01:00〜07:30 に数回 | 番組表の取り込み。直近 400 日で欠けた日は公式アーカイブから取り直す（夜間だけ・1回 200 ファイルまで） |
 | daily-results | 21:30 | 結果と全券種の払戻の取り込み、手元に K ファイルが無い日の取り直し（直近 200 日・公式アーカイブ・夜間だけ・1回 200 ファイルまで）、欠けた日の払戻の埋め戻し（手元の K ファイルから。昼に動いた回は 5 日分まで）、確定結果の通知（速報と同じなら省く） |
-| daily-notify | 21:30 | `daily-line-summary.sh`: 成長ループ（週1の改善処理 → スコアカードを `data/reports/scorecard/` に記録）→ 締切前のオッズの時系列と、取り直せない記録（判定・通知・設定）の書き出し（`data/exports/`、Google Drive に複製）→ 今日の BUY の当たり外れ（速報が未送信の分を公式の結果ページで）→ 日次まとめ → 育成枠の第 1 版の答え合わせとあなたの予想の採点（`data/reports/second-track/`。次の晩のスコアカードに載る。判定は 12/15 に 1 回だけ）→ 月1回の DB の点検（`monthly-db-check.ts`。壊れていないか・書き出しから戻せるか・複製先）→ 直前情報の取りこぼしの補完（1 晩 600 ページまで・約 2 時間） |
+| daily-notify | 21:30 | `daily-line-summary.sh`: 成長ループ（週1の改善処理 → スコアカードを `data/reports/scorecard/` に記録）→ 締切前のオッズの時系列と、取り直せない記録（判定・通知・設定）の書き出し（`data/exports/`、Google Drive に複製）→ 今日の BUY の当たり外れ（速報が未送信の分を公式の結果ページで）→ 日次まとめ → 育成枠の第 1 版の答え合わせ・並走記録「新方式 v2」の答え合わせ（12/15〜、通知・BUY には使わない。`docs/reviews/2026-12-15-shadow-v2-preregistration.md`）とあなたの予想の採点（`data/reports/second-track/`。次の晩のスコアカードに載る。判定は 12/15 に 1 回だけ）→ 月1回の DB の点検（`monthly-db-check.ts`。壊れていないか・書き出しから戻せるか・複製先）→ 直前情報の取りこぼしの補完（1 晩 600 ページまで・約 2 時間） |
 | weekly-forward-notify | 月曜 09:00 | 週次の成長まとめ（`report-growth.ts --no-months` → 先週との比較を LINE で1通）。名前は旧名のまま |
 | buy-results-fast | 10分ごと | 当たり外れの速報（`scripts/notify-buy-results-fast.ts`。締切の8〜120分後に公式の結果ページを見る）。2026-10-15 にユーザーが登録 |
 | recovery-nightly | 00:30 | `scripts/recovery-nightly.sh`（2026-12-15〜）: daily-notify・daily-results が終わるのを待ってから、一度も取れていない選手のコース別・期別ページを取る（1 晩 1,200 人・1 ページずつ 1.6 秒以上あけて・07:30 まで。3 回失敗した選手は飛ばす。`data/recovery/racer-failures.jsonl`）→ 直前情報の残りを数える（書かない）。欠けが 0 になれば何もせずに終わる |
