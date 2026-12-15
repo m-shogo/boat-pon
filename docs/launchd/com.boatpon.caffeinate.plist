@@ -5,20 +5,20 @@
   <key>Label</key>
   <string>com.boatpon.caffeinate</string>
 
-  <!-- 9:00 JST (0:00 UTC) に起動し、12時間スリープを抑制 (〜21:00 JST) -->
-  <!-- -s = AC電源接続時のみシステムスリープを防ぐ（バッテリー時は効かない） -->
+  <!-- 2026-12-15: 電源につないでいる間はずっとシステムのスリープを止める（画面は消えてよい）。
+       新しい Mac は「1 分でスリープ」の設定で、スリープ中はオッズ・直前情報の取得も夜の処理も止まる。
+       以前の版は 0:00 起動・12 時間で、launchd は現地時刻なので 0:00〜12:00 JST しか効いていなかった。
+       -s = AC 電源のときだけ効く（バッテリーでは効かない）。蓋を閉じるとスリープするので、蓋は開けておく。 -->
   <key>ProgramArguments</key>
   <array>
     <string>/usr/bin/caffeinate</string>
     <string>-s</string>
-    <string>-t</string>
-    <string>43200</string>
   </array>
 
-  <key>StartCalendarInterval</key>
-  <array>
-    <dict><key>Hour</key><integer>0</integer><key>Minute</key><integer>0</integer></dict>
-  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
 
   <key>StandardOutPath</key>
   <string>/Users/m-shogo/Developer/personal/boat-pon/data/logs/caffeinate.log</string>
