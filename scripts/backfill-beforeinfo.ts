@@ -6,11 +6,16 @@
  * - 展示タイムが 6 艇そろっていないレースだけ exhibition_data を書く（source_type = official_backfill、fetched_at は今。締切後の取得として数えられる）
  * - 水面気象・整備は、行が無いときだけ書く
  * - スタート展示の並び・風向きは、行が無いときだけ書く（first_fetched_at は今。締切前に分かっていたかは first_fetched_at と締切で分かる）
- * 使い方: npx tsx scripts/backfill-beforeinfo.ts [--from 2026-07-01] [--to YYYY-MM-DD] [--limit 300] [--dry-run]
+ * 使い方: npx tsx scripts/backfill-beforeinfo.ts [--from 2026-07-01] [--to YYYY-MM-DD] [--limit 300] [--night-only] [--dry-run]
+ *   --night-only: 日本時間 21:05〜07:29 の間だけ取る（07:30 になったら、そこで止める）
+ * ページを見ても埋まらなかったレース（中止など）は data/recovery/beforeinfo-unfilled.jsonl に残し、別の晩に 2 回見たら飛ばす。
+ * 続けて 10 回失敗したら止める（公式サイトの不調のときに取り続けない）。
  */
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { openDb, upsertExhibitionData, upsertRaceEquipment, upsertRaceWeather, upsertRaceWindDirection, upsertStartExhibitionOrder } from "../server/db";
 import { parseBeforeInfoHtml } from "../src/domain/beforeInfoParser";
+import { isNightJst, racesToSkip, type UnfilledAttempt } from "../src/domain/nightBackfill";
 import { venueCodes } from "./fetch-official-odds";
 import { todayJst } from "./lib/marketCaptures";
 
@@ -18,7 +23,10 @@ const args = process.argv.slice(2);
 const arg = (name: string, fallback: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
 const FROM = arg("--from", "2026-07-01"), TO = arg("--to", todayJst()), LIMIT = Number(arg("--limit", "300"));
 const DRY = args.includes("--dry-run");
+const NIGHT_ONLY = args.includes("--night-only");
 const INTERVAL_MS = 1_500;
+const UNFILLED_LOG = "data/recovery/beforeinfo-unfilled.jsonl";
+const MAX_CONSECUTIVE_FAILURES = 10;
 const log = (m: string) => console.log(`[${new Date().toISOString()}] backfill-beforeinfo: ${m}`);
 
 type Need = { raceId: string; date: string; venue: string; raceNo: number; exhibition: boolean; weather: boolean; equipment: boolean; start: boolean; wind: boolean };
@@ -39,10 +47,18 @@ ORDER BY p.date DESC, p.close_at DESC`).all(FROM, TO) as Array<{ race_id: string
 }
 
 const db = openDb();
-const needs = findNeeds(db);
-log(`${FROM}〜${TO}: 埋める必要があるレース ${needs.length}（展示 ${needs.filter((n) => n.exhibition).length}・並び ${needs.filter((n) => n.start).length}・風向き ${needs.filter((n) => n.wind).length}）。今回は最大 ${LIMIT}${DRY ? "（試し・書かない）" : ""}`);
+const attempts = existsSync(UNFILLED_LOG)
+  ? readFileSync(UNFILLED_LOG, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as UnfilledAttempt) : [];
+const skip = racesToSkip(attempts);
+const allNeeds = findNeeds(db);
+const needs = allNeeds.filter((n) => !skip.has(n.raceId));
+log(`${FROM}〜${TO}: 埋める必要があるレース ${needs.length}（展示 ${needs.filter((n) => n.exhibition).length}・並び ${needs.filter((n) => n.start).length}・風向き ${needs.filter((n) => n.wind).length}）。見ても埋まらなかったので飛ばす ${allNeeds.length - needs.length}。今回は最大 ${LIMIT}${DRY ? "（試し・書かない）" : ""}`);
+let tried = 0, consecutiveFailures = 0;
 const counts = { fetched: 0, empty: 0, failed: 0, exhibition: 0, weather: 0, equipment: 0, start: 0, wind: 0 };
 for (const need of needs.slice(0, DRY ? 0 : LIMIT)) {
+  if (NIGHT_ONLY && !isNightJst()) { log("夜間の終わり（07:30）なので止める"); break; }
+  if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) { log(`続けて ${consecutiveFailures} 回失敗したので止める`); process.exitCode = 1; break; }
+  tried += 1;
   const jcd = venueCodes[need.venue];
   if (!jcd) { counts.failed += 1; continue; }
   const url = `https://www.boatrace.jp/owpc/pc/race/beforeinfo?rno=${need.raceNo}&jcd=${jcd}&hd=${need.date.replaceAll("-", "")}`;
@@ -51,6 +67,7 @@ for (const need of needs.slice(0, DRY ? 0 : LIMIT)) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const parsed = parseBeforeInfoHtml(await res.text());
     counts.fetched += 1;
+    consecutiveFailures = 0;
     const at = new Date().toISOString();
     let wrote = false;
     if (need.exhibition && parsed.exhibition.filter((e) => e.exhibitionTime != null && e.exhibitionTime > 0).length === 6) { upsertExhibitionData(db, need.raceId, parsed.exhibition, at, "official_backfill"); counts.exhibition += 1; wrote = true; }
@@ -59,10 +76,17 @@ for (const need of needs.slice(0, DRY ? 0 : LIMIT)) {
     if (need.start && parsed.startExhibition.length > 0) { upsertStartExhibitionOrder(db, need.raceId, parsed.startExhibition, at); counts.start += 1; wrote = true; }
     if (need.wind && parsed.windDirection?.windCode != null) { upsertRaceWindDirection(db, need.raceId, parsed.windDirection, at); counts.wind += 1; wrote = true; }
     if (!wrote) counts.empty += 1;
+    const unfilled = (need.exhibition && parsed.exhibition.filter((e) => (e.exhibitionTime ?? 0) > 0).length !== 6) || (need.weather && !parsed.weather)
+      || (need.equipment && parsed.equipment.length !== 6) || (need.start && !parsed.startExhibition.length) || (need.wind && parsed.windDirection?.windCode == null);
+    if (unfilled) {
+      mkdirSync("data/recovery", { recursive: true });
+      appendFileSync(UNFILLED_LOG, `${JSON.stringify({ raceId: need.raceId, at } satisfies UnfilledAttempt)}\n`);
+    }
   } catch (error) {
     counts.failed += 1;
+    consecutiveFailures += 1;
     log(`取れない ${need.raceId}: ${(error as Error).message}`);
   }
   await new Promise((resolve) => setTimeout(resolve, INTERVAL_MS));
 }
-log(`done: ページ ${counts.fetched}・何も書けない ${counts.empty}・失敗 ${counts.failed}／書いた 展示 ${counts.exhibition}・水面気象 ${counts.weather}・整備 ${counts.equipment}・並び ${counts.start}・風向き ${counts.wind}／残り ${Math.max(0, needs.length - (DRY ? 0 : Math.min(LIMIT, needs.length)))}`);
+log(`done: ページ ${counts.fetched}・何も書けない ${counts.empty}・失敗 ${counts.failed}／書いた 展示 ${counts.exhibition}・水面気象 ${counts.weather}・整備 ${counts.equipment}・並び ${counts.start}・風向き ${counts.wind}／残り ${Math.max(0, needs.length - (tried - counts.failed))}`);

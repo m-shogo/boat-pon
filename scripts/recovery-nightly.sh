@@ -1,7 +1,7 @@
 #!/bin/bash
 # 取りこぼしの埋め戻し（夜間だけ・2026-12-15〜）。用途: 精度（選手のコース別・期別成績の欠けを埋める）と監査（残り件数を毎晩ログに出す）。
 # - 選手ページ（コース別・期別）: 一度も取れていない選手だけ。1 ページずつ 1.6 秒以上あけて、1 晩 1,200 人（2,400 ページ）まで。
-# - 直前情報: 埋めるのは daily-notify の最後の backfill-beforeinfo（1 晩 600 ページ・CLAUDE.md 3 章）。ここでは残りを数えるだけ（書かない）。
+# - 直前情報: daily-notify の最後の 600 ページとは別に、選手ページの後の空き時間で 1 晩 2,300 ページまで（2026-12-15、ユーザーの承認。新しい日から順に・07:30 まで）。
 # - 公式アーカイブ（K・B）: 埋めるのは daily-results / daily-programs。ここでは取らない。
 # daily-notify・daily-results が動いている間は待つ（同じ公式サイトへの取得を重ねない）。07:30 を過ぎたら何もせずに終わる。
 set -euo pipefail
@@ -49,6 +49,6 @@ fi
 echo "[$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')] recovery-nightly: 選手ページ（一度も取れていない選手だけ・1 晩 1,200 人まで）"
 run_tsx scripts/bulk-fetch-racer-stats.ts --missing-only --night-only --limit 1200 || echo "${LOG_PREFIX} racer stats partial failure (exit=$?)"
 
-echo "[$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')] recovery-nightly: 直前情報の残り（数えるだけ）"
-run_tsx scripts/backfill-beforeinfo.ts --from 2026-07-01 --dry-run 2>&1 | grep '埋める必要があるレース' || true
+echo "[$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')] recovery-nightly: 直前情報（締切後の取り直し・1 晩 2,300 ページまで）"
+run_tsx scripts/backfill-beforeinfo.ts --from 2026-07-01 --night-only --limit 2300 || echo "${LOG_PREFIX} beforeinfo backfill partial failure (exit=$?)"
 echo "[$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M:%S')] recovery-nightly: done"
