@@ -1,0 +1,817 @@
+{
+  "schemaVersion": 1,
+  "source": "sample",
+  "generatedAt": "2026-12-18T00:00:00.000Z",
+  "asOf": "2026-12-17",
+  "wallets": [
+    {
+      "generation": 1,
+      "name": "初代",
+      "note": "締切の後も判定を上書きしていたころの v3 の BUY（締切前に届いた分だけ数える）",
+      "from": "2026-07-20",
+      "to": "2026-10-09",
+      "retired": true,
+      "startYen": 10000,
+      "stakeYen": 100,
+      "balanceYen": 3984,
+      "peakYen": 15384,
+      "troughYen": 3984,
+      "bets": 123,
+      "hits": 1,
+      "returns": 0,
+      "pending": 0,
+      "points": [
+        {
+          "date": "2026-07-20",
+          "balanceYen": 9800
+        },
+        {
+          "date": "2026-07-21",
+          "balanceYen": 9600
+        },
+        {
+          "date": "2026-07-22",
+          "balanceYen": 9600
+        },
+        {
+          "date": "2026-07-23",
+          "balanceYen": 9500
+        },
+        {
+          "date": "2026-07-24",
+          "balanceYen": 9300
+        },
+        {
+          "date": "2026-07-25",
+          "balanceYen": 9200
+        },
+        {
+          "date": "2026-07-26",
+          "balanceYen": 9200
+        },
+        {
+          "date": "2026-07-27",
+          "balanceYen": 15384
+        },
+        {
+          "date": "2026-07-28",
+          "balanceYen": 15084
+        },
+        {
+          "date": "2026-07-29",
+          "balanceYen": 15084
+        },
+        {
+          "date": "2026-07-30",
+          "balanceYen": 14784
+        },
+        {
+          "date": "2026-07-31",
+          "balanceYen": 14784
+        },
+        {
+          "date": "2026-08-01",
+          "balanceYen": 14784
+        },
+        {
+          "date": "2026-08-02",
+          "balanceYen": 14584
+        },
+        {
+          "date": "2026-08-03",
+          "balanceYen": 14284
+        },
+        {
+          "date": "2026-08-04",
+          "balanceYen": 14284
+        },
+        {
+          "date": "2026-08-05",
+          "balanceYen": 14284
+        },
+        {
+          "date": "2026-08-06",
+          "balanceYen": 14084
+        },
+        {
+          "date": "2026-08-07",
+          "balanceYen": 13984
+        },
+        {
+          "date": "2026-08-08",
+          "balanceYen": 13884
+        },
+        {
+          "date": "2026-08-09",
+          "balanceYen": 13684
+        },
+        {
+          "date": "2026-08-10",
+          "balanceYen": 13384
+        },
+        {
+          "date": "2026-08-11",
+          "balanceYen": 13384
+        },
+        {
+          "date": "2026-08-12",
+          "balanceYen": 13384
+        },
+        {
+          "date": "2026-08-13",
+          "balanceYen": 13084
+        },
+        {
+          "date": "2026-08-14",
+          "balanceYen": 12984
+        },
+        {
+          "date": "2026-08-15",
+          "balanceYen": 12884
+        },
+        {
+          "date": "2026-08-16",
+          "balanceYen": 12784
+        },
+        {
+          "date": "2026-08-17",
+          "balanceYen": 12484
+        },
+        {
+          "date": "2026-08-18",
+          "balanceYen": 12484
+        },
+        {
+          "date": "2026-08-19",
+          "balanceYen": 12284
+        },
+        {
+          "date": "2026-08-20",
+          "balanceYen": 12184
+        },
+        {
+          "date": "2026-08-21",
+          "balanceYen": 12084
+        },
+        {
+          "date": "2026-08-22",
+          "balanceYen": 11784
+        },
+        {
+          "date": "2026-08-23",
+          "balanceYen": 11584
+        },
+        {
+          "date": "2026-08-24",
+          "balanceYen": 11584
+        },
+        {
+          "date": "2026-08-25",
+          "balanceYen": 11284
+        },
+        {
+          "date": "2026-08-26",
+          "balanceYen": 11084
+        },
+        {
+          "date": "2026-08-27",
+          "balanceYen": 10784
+        },
+        {
+          "date": "2026-08-28",
+          "balanceYen": 10684
+        },
+        {
+          "date": "2026-08-29",
+          "balanceYen": 10584
+        },
+        {
+          "date": "2026-08-30",
+          "balanceYen": 10584
+        },
+        {
+          "date": "2026-08-31",
+          "balanceYen": 10284
+        },
+        {
+          "date": "2026-09-01",
+          "balanceYen": 10084
+        },
+        {
+          "date": "2026-09-02",
+          "balanceYen": 9984
+        },
+        {
+          "date": "2026-09-03",
+          "balanceYen": 9684
+        },
+        {
+          "date": "2026-09-04",
+          "balanceYen": 9384
+        },
+        {
+          "date": "2026-09-05",
+          "balanceYen": 9284
+        },
+        {
+          "date": "2026-09-06",
+          "balanceYen": 8984
+        },
+        {
+          "date": "2026-09-07",
+          "balanceYen": 8884
+        },
+        {
+          "date": "2026-09-08",
+          "balanceYen": 8784
+        },
+        {
+          "date": "2026-09-09",
+          "balanceYen": 8784
+        },
+        {
+          "date": "2026-09-10",
+          "balanceYen": 8684
+        },
+        {
+          "date": "2026-09-11",
+          "balanceYen": 8684
+        },
+        {
+          "date": "2026-09-12",
+          "balanceYen": 8584
+        },
+        {
+          "date": "2026-09-13",
+          "balanceYen": 8384
+        },
+        {
+          "date": "2026-09-14",
+          "balanceYen": 8184
+        },
+        {
+          "date": "2026-09-15",
+          "balanceYen": 8184
+        },
+        {
+          "date": "2026-09-16",
+          "balanceYen": 7984
+        },
+        {
+          "date": "2026-09-17",
+          "balanceYen": 7784
+        },
+        {
+          "date": "2026-09-18",
+          "balanceYen": 7584
+        },
+        {
+          "date": "2026-09-19",
+          "balanceYen": 7284
+        },
+        {
+          "date": "2026-09-20",
+          "balanceYen": 7184
+        },
+        {
+          "date": "2026-09-21",
+          "balanceYen": 7084
+        },
+        {
+          "date": "2026-09-22",
+          "balanceYen": 6884
+        },
+        {
+          "date": "2026-09-23",
+          "balanceYen": 6584
+        },
+        {
+          "date": "2026-09-24",
+          "balanceYen": 6484
+        },
+        {
+          "date": "2026-09-25",
+          "balanceYen": 6184
+        },
+        {
+          "date": "2026-09-26",
+          "balanceYen": 5984
+        },
+        {
+          "date": "2026-09-27",
+          "balanceYen": 5984
+        },
+        {
+          "date": "2026-09-28",
+          "balanceYen": 5984
+        },
+        {
+          "date": "2026-09-29",
+          "balanceYen": 5984
+        },
+        {
+          "date": "2026-09-30",
+          "balanceYen": 5984
+        },
+        {
+          "date": "2026-10-01",
+          "balanceYen": 5684
+        },
+        {
+          "date": "2026-10-02",
+          "balanceYen": 5384
+        },
+        {
+          "date": "2026-10-03",
+          "balanceYen": 5184
+        },
+        {
+          "date": "2026-10-04",
+          "balanceYen": 4884
+        },
+        {
+          "date": "2026-10-05",
+          "balanceYen": 4684
+        },
+        {
+          "date": "2026-10-06",
+          "balanceYen": 4384
+        },
+        {
+          "date": "2026-10-07",
+          "balanceYen": 4384
+        },
+        {
+          "date": "2026-10-08",
+          "balanceYen": 4284
+        },
+        {
+          "date": "2026-10-09",
+          "balanceYen": 3984
+        }
+      ]
+    },
+    {
+      "generation": 2,
+      "name": "2代目",
+      "note": "判定を締め切りで固定した後の v3 の BUY",
+      "from": "2026-10-10",
+      "to": "2026-11-17",
+      "retired": true,
+      "startYen": 10000,
+      "stakeYen": 100,
+      "balanceYen": 7243,
+      "peakYen": 10000,
+      "troughYen": 5700,
+      "bets": 60,
+      "hits": 1,
+      "returns": 0,
+      "pending": 0,
+      "points": [
+        {
+          "date": "2026-10-10",
+          "balanceYen": 10000
+        },
+        {
+          "date": "2026-10-11",
+          "balanceYen": 10000
+        },
+        {
+          "date": "2026-10-12",
+          "balanceYen": 9900
+        },
+        {
+          "date": "2026-10-13",
+          "balanceYen": 9700
+        },
+        {
+          "date": "2026-10-14",
+          "balanceYen": 9400
+        },
+        {
+          "date": "2026-10-15",
+          "balanceYen": 9400
+        },
+        {
+          "date": "2026-10-16",
+          "balanceYen": 9400
+        },
+        {
+          "date": "2026-10-17",
+          "balanceYen": 9300
+        },
+        {
+          "date": "2026-10-18",
+          "balanceYen": 9100
+        },
+        {
+          "date": "2026-10-19",
+          "balanceYen": 9100
+        },
+        {
+          "date": "2026-10-20",
+          "balanceYen": 8900
+        },
+        {
+          "date": "2026-10-21",
+          "balanceYen": 8800
+        },
+        {
+          "date": "2026-10-22",
+          "balanceYen": 8500
+        },
+        {
+          "date": "2026-10-23",
+          "balanceYen": 8400
+        },
+        {
+          "date": "2026-10-24",
+          "balanceYen": 8300
+        },
+        {
+          "date": "2026-10-25",
+          "balanceYen": 8100
+        },
+        {
+          "date": "2026-10-26",
+          "balanceYen": 7800
+        },
+        {
+          "date": "2026-10-27",
+          "balanceYen": 7800
+        },
+        {
+          "date": "2026-10-28",
+          "balanceYen": 7800
+        },
+        {
+          "date": "2026-10-29",
+          "balanceYen": 7500
+        },
+        {
+          "date": "2026-10-30",
+          "balanceYen": 7300
+        },
+        {
+          "date": "2026-10-31",
+          "balanceYen": 7100
+        },
+        {
+          "date": "2026-11-01",
+          "balanceYen": 6900
+        },
+        {
+          "date": "2026-11-02",
+          "balanceYen": 6700
+        },
+        {
+          "date": "2026-11-03",
+          "balanceYen": 6600
+        },
+        {
+          "date": "2026-11-04",
+          "balanceYen": 6600
+        },
+        {
+          "date": "2026-11-05",
+          "balanceYen": 6300
+        },
+        {
+          "date": "2026-11-06",
+          "balanceYen": 6300
+        },
+        {
+          "date": "2026-11-07",
+          "balanceYen": 6100
+        },
+        {
+          "date": "2026-11-08",
+          "balanceYen": 5900
+        },
+        {
+          "date": "2026-11-09",
+          "balanceYen": 8843
+        },
+        {
+          "date": "2026-11-10",
+          "balanceYen": 8743
+        },
+        {
+          "date": "2026-11-11",
+          "balanceYen": 8643
+        },
+        {
+          "date": "2026-11-12",
+          "balanceYen": 8343
+        },
+        {
+          "date": "2026-11-13",
+          "balanceYen": 8143
+        },
+        {
+          "date": "2026-11-14",
+          "balanceYen": 8043
+        },
+        {
+          "date": "2026-11-15",
+          "balanceYen": 7843
+        },
+        {
+          "date": "2026-11-16",
+          "balanceYen": 7543
+        },
+        {
+          "date": "2026-11-17",
+          "balanceYen": 7243
+        }
+      ]
+    },
+    {
+      "generation": 3,
+      "name": "3代目",
+      "note": "本命予想（市場補正の確率が 22% 以上の買い目・1日 2 件まで）",
+      "from": "2026-11-18",
+      "to": null,
+      "retired": false,
+      "startYen": 10000,
+      "stakeYen": 100,
+      "balanceYen": 9191,
+      "peakYen": 10360,
+      "troughYen": 8252,
+      "bets": 58,
+      "hits": 13,
+      "returns": 0,
+      "pending": 2,
+      "points": [
+        {
+          "date": "2026-11-18",
+          "balanceYen": 10216
+        },
+        {
+          "date": "2026-11-19",
+          "balanceYen": 10016
+        },
+        {
+          "date": "2026-11-20",
+          "balanceYen": 10254
+        },
+        {
+          "date": "2026-11-21",
+          "balanceYen": 10316
+        },
+        {
+          "date": "2026-11-22",
+          "balanceYen": 10116
+        },
+        {
+          "date": "2026-11-23",
+          "balanceYen": 10260
+        },
+        {
+          "date": "2026-11-24",
+          "balanceYen": 10060
+        },
+        {
+          "date": "2026-11-25",
+          "balanceYen": 10218
+        },
+        {
+          "date": "2026-11-26",
+          "balanceYen": 10018
+        },
+        {
+          "date": "2026-11-27",
+          "balanceYen": 9818
+        },
+        {
+          "date": "2026-11-28",
+          "balanceYen": 9618
+        },
+        {
+          "date": "2026-11-29",
+          "balanceYen": 9902
+        },
+        {
+          "date": "2026-11-30",
+          "balanceYen": 9702
+        },
+        {
+          "date": "2026-12-01",
+          "balanceYen": 9502
+        },
+        {
+          "date": "2026-12-02",
+          "balanceYen": 9589
+        },
+        {
+          "date": "2026-12-03",
+          "balanceYen": 9489
+        },
+        {
+          "date": "2026-12-04",
+          "balanceYen": 9765
+        },
+        {
+          "date": "2026-12-05",
+          "balanceYen": 9565
+        },
+        {
+          "date": "2026-12-06",
+          "balanceYen": 9365
+        },
+        {
+          "date": "2026-12-07",
+          "balanceYen": 9165
+        },
+        {
+          "date": "2026-12-08",
+          "balanceYen": 8965
+        },
+        {
+          "date": "2026-12-09",
+          "balanceYen": 8765
+        },
+        {
+          "date": "2026-12-10",
+          "balanceYen": 8565
+        },
+        {
+          "date": "2026-12-11",
+          "balanceYen": 8365
+        },
+        {
+          "date": "2026-12-12",
+          "balanceYen": 8552
+        },
+        {
+          "date": "2026-12-13",
+          "balanceYen": 8352
+        },
+        {
+          "date": "2026-12-14",
+          "balanceYen": 9034
+        },
+        {
+          "date": "2026-12-15",
+          "balanceYen": 9195
+        },
+        {
+          "date": "2026-12-16",
+          "balanceYen": 9391
+        },
+        {
+          "date": "2026-12-17",
+          "balanceYen": 9191
+        }
+      ]
+    }
+  ],
+  "buyLedger": {
+    "buys": 241,
+    "settled": 239,
+    "hits": 15,
+    "officialRoi": 0.6074476987447699,
+    "byMonth": [
+      {
+        "month": "2026-07",
+        "buys": 15,
+        "settled": 15,
+        "hits": 1,
+        "officialRoi": 4.189333333333333
+      },
+      {
+        "month": "2026-08",
+        "buys": 45,
+        "settled": 45,
+        "hits": 0,
+        "officialRoi": 0
+      },
+      {
+        "month": "2026-09",
+        "buys": 43,
+        "settled": 43,
+        "hits": 0,
+        "officialRoi": 0
+      },
+      {
+        "month": "2026-10",
+        "buys": 49,
+        "settled": 49,
+        "hits": 0,
+        "officialRoi": 0
+      },
+      {
+        "month": "2026-11",
+        "buys": 57,
+        "settled": 57,
+        "hits": 7,
+        "officialRoi": 0.9728070175438597
+      },
+      {
+        "month": "2026-12",
+        "buys": 32,
+        "settled": 30,
+        "hits": 7,
+        "officialRoi": 0.8963333333333333
+      }
+    ]
+  },
+  "shadowV2": {
+    "from": "2026-12-15",
+    "to": "2026-12-16",
+    "judgedRaces": 412,
+    "targetPicks": 300,
+    "thresholdRoi": 0.86,
+    "all": {
+      "picks": 8,
+      "hits": 1,
+      "stakeYen": 800,
+      "payoutYen": 2401,
+      "roi": 3.00125
+    },
+    "byMonth": [
+      {
+        "month": "2026-12",
+        "picks": 8,
+        "hits": 1,
+        "stakeYen": 800,
+        "payoutYen": 2401,
+        "roi": 3.00125
+      }
+    ],
+    "recentPicks": [
+      {
+        "date": "2026-12-16",
+        "selection": "1-2-3",
+        "odds": 31,
+        "probability": 0.0484,
+        "adjustedExpectedValue": 1.099,
+        "status": "miss",
+        "payoutYen": null
+      },
+      {
+        "date": "2026-12-16",
+        "selection": "1-3-2",
+        "odds": 58.6,
+        "probability": 0.0256,
+        "adjustedExpectedValue": 1.061,
+        "status": "miss",
+        "payoutYen": null
+      },
+      {
+        "date": "2026-12-16",
+        "selection": "1-3-2",
+        "odds": 56.1,
+        "probability": 0.0267,
+        "adjustedExpectedValue": 1.204,
+        "status": "miss",
+        "payoutYen": null
+      },
+      {
+        "date": "2026-12-16",
+        "selection": "1-2-3",
+        "odds": 26.4,
+        "probability": 0.0568,
+        "adjustedExpectedValue": 1.18,
+        "status": "miss",
+        "payoutYen": null
+      },
+      {
+        "date": "2026-12-15",
+        "selection": "1-3-2",
+        "odds": 34.3,
+        "probability": 0.0437,
+        "adjustedExpectedValue": 1.13,
+        "status": "hit",
+        "payoutYen": 2401
+      },
+      {
+        "date": "2026-12-15",
+        "selection": "1-3-2",
+        "odds": 47.4,
+        "probability": 0.0316,
+        "adjustedExpectedValue": 1.241,
+        "status": "miss",
+        "payoutYen": null
+      },
+      {
+        "date": "2026-12-15",
+        "selection": "1-3-2",
+        "odds": 59.4,
+        "probability": 0.0253,
+        "adjustedExpectedValue": 1.087,
+        "status": "miss",
+        "payoutYen": null
+      },
+      {
+        "date": "2026-12-15",
+        "selection": "1-2-3",
+        "odds": 39.3,
+        "probability": 0.0382,
+        "adjustedExpectedValue": 1.124,
+        "status": "miss",
+        "payoutYen": null
+      }
+    ]
+  }
+}
