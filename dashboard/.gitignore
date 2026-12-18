@@ -1,0 +1,7 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+# 本番 DB から書き出した実データ（scripts/export-dashboard-data.ts）。公開しないので Git に入れない
+data/dashboard.json

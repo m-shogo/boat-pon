@@ -45,3 +45,33 @@ jobs:
 
       - name: Build
         run: npx vite build
+
+  # 成績ダッシュボード（dashboard/、Next.js）。ルートとは依存を分けているので、別のジョブで型チェックとビルドだけを回す。
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dashboard
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (sample data)
+        run: npm run build
+        env:
+          DASHBOARD_USE_SAMPLE: "1"
+
+      - name: Typecheck
+        run: npm run typecheck
